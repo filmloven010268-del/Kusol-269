@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบแจ้งลาเรียนออนไลน์ | อนุบาล - ม.3</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏫%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{font-family:'Sarabun',system-ui,sans-serif;background:linear-gradient(160deg,#eff6ff,#fff 45%,#eef2ff);color:#1e293b;min-height:100vh}
+.card{background:#fff;border-radius:1.5rem;box-shadow:0 10px 30px -12px #4f46e533;border:1px solid #e2e8f0}
+.lb{display:block;font-size:.85rem;font-weight:600;color:#334155;margin-bottom:.25rem}
+.ip{width:100%;border:1px solid #cbd5e1;border-radius:.85rem;padding:.6rem .9rem;font-size:.9rem;background:#fff;color:#1e293b}
+.ip:focus{outline:2px solid #6366f1;border-color:#6366f1}
+.btn{border-radius:.85rem;font-weight:600;padding:.6rem 1rem;font-size:.9rem;background:linear-gradient(90deg,#2563eb,#4f46e5);color:#fff;box-shadow:0 6px 16px -6px #4f46e5aa}
+.btn2{border-radius:.85rem;font-weight:600;padding:.45rem .8rem;font-size:.8rem;background:#fff;border:1px solid #c7d2fe;color:#4338ca}
+.rd{text-align:center;padding:.55rem;border:1.5px solid #e2e8f0;border-radius:.85rem;font-size:.85rem;font-weight:600;color:#475569;cursor:pointer}
+.peer:checked+.rd{border-color:#4f46e5;background:#eef2ff;color:#4338ca}
+.tab{padding:.4rem .8rem;border-radius:.6rem;font-size:.8rem;font-weight:600;color:#475569}
+.tab.on{background:#fff;color:#4338ca;box-shadow:0 1px 3px #0002}
+.dl{border-bottom:1px dotted #334155;display:inline-block;padding:0 8px;min-width:100px;text-align:center;font-weight:500}
+@media print{@page{size:A4 portrait;margin:15mm}body{background:#fff!important}#app,#tb{display:none!important}#pm{position:static!important;background:none!important;padding:0!important;display:block!important;overflow:visible!important}#a4{box-shadow:none!important;padding:0!important;min-height:auto!important}#pm .bg-slate-200{background:none!important;padding:0!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white sticky top-0 z-30 shadow-lg">
+ <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+  <div class="flex items-center gap-3 min-w-0">
+   <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl shrink-0">🏫</div>
+   <div class="min-w-0"><h1 class="font-bold text-base sm:text-lg leading-tight truncate">ระบบแจ้งลาเรียนออนไลน์</h1><p id="sub" class="text-xs text-blue-100 truncate">สำหรับนักเรียน อนุบาล - ม.3</p></div>
+  </div>
+  <div class="flex gap-2 shrink-0">
+   
+   <button id="admBtn" class="hidden text-xs font-semibold bg-amber-400 text-amber-950 px-3 py-1.5 rounded-xl">⚙ ตั้งค่าผู้ดูแลครั้งแรก</button>
+   <button id="swBtn" class="text-xs font-semibold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-xl">🔐 ครูเข้าสู่ระบบ</button>
+  </div>
+ </div>
+</header>
+<div id="banner" class="hidden max-w-2xl mx-auto mt-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3"></div>
+
+<main id="sv" class="max-w-2xl mx-auto px-4 py-6">
+ <section class="card p-5 sm:p-7">
+  <h2 class="text-xl font-bold">📝 แบบขออนุญาตลาเรียน</h2>
+  <p class="text-xs text-slate-500 mb-4">เลือกห้องเรียนของคุณ ใบลาจะส่งถึงครูประจำชั้นห้องนั้นโดยอัตโนมัติ</p>
+  <form id="f" class="space-y-3">
+   <div><label class="lb">ชื่อ - นามสกุล นักเรียน *</label><input id="sn" required class="ip" placeholder="เช่น เด็กชายรักเรียน ขยันยิ่ง"></div>
+   <div class="grid grid-cols-3 gap-2">
+    <div class="col-span-1"><label class="lb">ระดับชั้น *</label><select id="sg" class="ip"></select></div>
+    <div><label class="lb">ห้อง *</label><select id="sr" class="ip"></select></div>
+    <div><label class="lb">เลขที่ *</label><input id="sno" type="number" min="1" required class="ip"></div>
+   </div>
+   <p id="tpv" class="text-xs rounded-xl bg-indigo-50 text-indigo-800 px-3 py-2"></p>
+   <div>
+    <label class="lb">ประเภทการลา *</label>
+    <div class="grid grid-cols-3 gap-2">
+     <label><input type="radio" name="lt" value="ลาป่วย" checked class="peer sr-only"><div class="rd">🤒 ลาป่วย</div></label>
+     <label><input type="radio" name="lt" value="ลากิจ" class="peer sr-only"><div class="rd">📋 ลากิจ</div></label>
+     <label><input type="radio" name="lt" value="อื่นๆ" class="peer sr-only"><div class="rd">📝 อื่นๆ</div></label>
+    </div>
+   </div>
+   <div class="grid grid-cols-2 gap-3">
+    <div><label class="lb">ตั้งแต่วันที่ *</label><input id="sd" type="date" required class="ip"></div>
+    <div><label class="lb">ถึงวันที่ *</label><input id="ed" type="date" required class="ip"></div>
+   </div>
+   <div class="bg-slate-50 rounded-xl px-3.5 py-2 flex justify-between text-sm border border-slate-200"><span class="text-slate-600">รวมจำนวนวันลา (ไม่นับเสาร์-อาทิตย์)</span><b id="days" class="text-indigo-600">1 วัน</b></div>
+   <div><label class="lb">เหตุผลการลา *</label><textarea id="rs" rows="3" required class="ip" placeholder="ระบุอาการป่วย หรือเหตุผลความจำเป็น..."></textarea></div>
+   <div class="grid sm:grid-cols-2 gap-3">
+    <div><label class="lb">ชื่อผู้ปกครองรับรอง *</label><input id="pn" required class="ip"></div>
+    <div><label class="lb">เบอร์โทรผู้ปกครอง</label><input id="pp" type="tel" class="ip"></div>
+   </div>
+   <button class="btn w-full py-3">ส่งคำขออนุญาตลาเรียน</button>
+  </form>
+ </section>
+ <section class="mt-6"><h3 class="font-bold mb-2">📌 คำขอของฉัน</h3><div id="mine" class="space-y-2"></div></section>
+</main>
+
+<main id="tv" class="hidden max-w-5xl mx-auto px-4 py-6">
+ <section class="card p-5">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+   <div><h2 id="tvT" class="text-lg font-bold"></h2><p id="tvS" class="text-xs text-slate-500"></p></div>
+   <div id="tabs" class="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl self-start"></div>
+  </div>
+  <div id="dash"></div>
+ </section>
+</main>
+</div>
+
+<div id="pm" class="fixed inset-0 z-50 hidden bg-slate-900/70 overflow-y-auto p-3 sm:p-8"><div class="max-w-4xl mx-auto">
+ <div id="tb" class="bg-slate-800 text-white px-4 py-3 rounded-t-2xl flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-semibold">ตัวอย่างใบลา (A4) • บันทึก PDF: เมนู Export → PDF</span><button id="closePm" class="bg-slate-700 text-sm px-3 py-1.5 rounded-xl">ปิด</button></div>
+ <div class="bg-slate-200 p-3 sm:p-8 rounded-b-2xl flex justify-center"><div id="a4" class="bg-white w-full max-w-[210mm] min-h-[297mm] p-6 sm:p-14 shadow-xl text-[16px] leading-[1.9]"></div></div>
+</div></div>
+
+<div id="cm" class="fixed inset-0 z-[55] hidden bg-slate-900/60 flex items-center justify-center p-4"><form id="cf" class="card w-full max-w-sm p-6 space-y-3">
+ <h3 id="cT" class="font-bold text-lg">🔐 เข้าสู่ระบบ (ครู / ผู้ดูแล)</h3>
+ <div><label class="lb">ชื่อผู้ใช้</label><input id="cU" class="ip" autocomplete="username" required></div>
+ <div><label class="lb">รหัสผ่าน</label><input id="cP" type="password" class="ip" autocomplete="current-password" required></div>
+ <div id="cP2w" class="hidden"><label class="lb">ยืนยันรหัสผ่าน</label><input id="cP2" type="password" class="ip" autocomplete="new-password"></div>
+ <p id="cE" class="hidden text-xs text-red-600"></p>
+ <div class="flex justify-end gap-2"><button type="button" id="cX" class="btn2">ยกเลิก</button><button class="btn">เข้าสู่ระบบ</button></div>
+</form></div>
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-800 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+const MN=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thDate=s=>{if(!s)return '-';const p=s.split('-');return p.length!==3?s:`${+p[2]} ${MN[+p[1]-1]} ${+p[0]+543}`};
+const wd=(a,b)=>{if(!a||!b)return 0;let n=0;for(let d=new Date(a+'T00:00:00'),e=new Date(b+'T00:00:00');d<=e;d.setDate(d.getDate()+1)){const g=d.getDay();if(g>0&&g<6)n++}return n};const calc=(a,b)=>Math.max(1,wd(a,b));
+const GR=['อนุบาล 1','อนุบาล 2','อนุบาล 3','ป.1','ป.2','ป.3','ป.4','ป.5','ป.6','ม.1','ม.2','ม.3'];
+const RM=Array.from({length:12},(_,i)=>i+1);
+const opts=(a,all)=>(all?'<option value="">ทุกห้อง</option>':'')+a.map(x=>`<option>${x}</option>`).join('');
+const CK=(g,r)=>g+'/'+r;
+
+/* ===== ใส่ค่า firebaseConfig ของคุณตรงนี้ (Firebase Console > Project settings > Your apps) ===== */
+const firebaseConfig={apiKey:"AIzaSyCE5KXCkBlRLGg8bhVlUNfyeIXpVGHq9sI",authDomain:"w120152.firebaseapp.com",projectId:"w120152",storageBucket:"w120152.firebasestorage.app",messagingSenderId:"423114900558",appId:"1:423114900558:web:8d0a972e593ce01489af1f"};
+/* ================================================================================================= */
+let sch=200,mode='login',auth,db,secAuth,uid=null,me=null,admin=false,accts={},classes={},leaves=[],appr={},adminExists=true,settingUp=false,unsubs=[],tab='req',flt='all',clsF='',armK=null,lastPw=null,fails=0,lock=0;
+const cid=k=>k.replace(/\//g,'_');
+const st=r=>(appr[r.id]&&appr[r.id].status)||'pending';
+const teacherOf=k=>(classes[cid(k)]||{}).name||null;
+const badge=r=>st(r)==='approved'?'<span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full whitespace-nowrap">✓ อนุญาตแล้ว</span>':'<span class="text-xs font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full whitespace-nowrap">รอดำเนินการ</span>';
+const dr=r=>r.startDate===r.endDate?thDate(r.startDate):thDate(r.startDate)+' ถึง '+thDate(r.endDate);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hidden'),3000)}
+function banner(m){const b=$('banner');b.textContent=m;b.classList.remove('hidden')}
+const er=e=>{console.error(e);if(!er.s){er.s=1;toast('อ่านข้อมูลไม่ได้: ตรวจสอบกฎ Firestore และการเปิดใช้งาน Authentication')}};
+const genPw=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789',a=crypto.getRandomValues(new Uint8Array(8));return Array.from(a,x=>c[x%c.length]).join('')};
+const uOK=u=>/^[a-z0-9]{3,20}$/.test(u);
+
+async function boot(){
+  $('sg').innerHTML=opts(GR);$('sr').innerHTML=opts(RM);
+  const t=new Date().toISOString().split('T')[0];$('sd').value=t;$('ed').value=t;
+  if(/วางที่นี่/.test(firebaseConfig.apiKey)){banner('ยังไม่ได้ใส่ firebaseConfig: เปิดไฟล์นี้ด้วยโปรแกรมแก้ข้อความ แล้วใส่ค่าตรงส่วน firebaseConfig ด้านบนของสคริปต์');return}
+  firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();
+  secAuth=firebase.initializeApp(firebaseConfig,'sec').auth();
+  auth.onAuthStateChanged(onAuth);
+}
+async function onAuth(u){
+  if(!u){try{await auth.signInAnonymously()}catch(e){banner('ต้องเปิด Authentication > Sign-in method > Anonymous ใน Firebase ก่อน')}return}
+  uid=u.uid;me=null;admin=false;
+  if(!u.isAnonymous){
+    if(settingUp)return;
+    let p=null;try{p=await db.doc('users/'+uid).get()}catch(e){}
+    if(p&&p.exists&&p.data().active){me={...p.data(),uid};admin=me.role==='admin'}else{await auth.signOut();return}
+  }
+  start();
+}
+function start(){
+  unsubs.forEach(f=>f());unsubs=[];leaves=[];appr={};
+  const S=(ref,fn)=>unsubs.push(ref.onSnapshot(fn,er));
+  S(db.collection('classes'),s=>{classes={};s.docs.forEach(d=>classes[d.id]=d.data());tpv();if(me)render()});
+  S(db.doc('settings/school'),s=>{const d=s.exists?s.data():null;sch=d&&+d.days>0?+d.days:200;if(me)render()});
+  S(db.doc('config/admin'),s=>{adminExists=s.exists;$('admBtn').classList.toggle('hidden',adminExists||!!me)});
+  const q=c=>me?(admin?db.collection(c):db.collection(c).where('classKey','==',me.classKey)):db.collection(c).where('uid','==',uid);
+  S(q('leaves'),s=>{leaves=s.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));refresh()});
+  S(q('approvals'),s=>{appr={};s.docs.forEach(d=>appr[d.id]=d.data());refresh()});
+  if(admin)S(db.collection('users'),s=>{accts={};s.docs.forEach(d=>{const x=d.data();if(x.role==='teacher'&&x.active)accts[x.username]={...x,uid:d.id}});if(me)render()});
+  if(me){tab='req';flt='all';clsF='';$('sv').classList.add('hidden');$('tv').classList.remove('hidden');$('swBtn').textContent='⬅ ออกจากระบบ';$('sub').textContent=admin?'ผู้ดูแลระบบ • ทุกห้อง':`ครู${me.name.replace(/^ครู/,'')} • ห้อง ${me.classKey}`;render()}
+  else{$('tv').classList.add('hidden');$('sv').classList.remove('hidden');$('swBtn').textContent='🔐 ครู/ผู้ดูแลเข้าสู่ระบบ';$('sub').textContent='สำหรับนักเรียน อนุบาล - ม.3'}
+}
+function refresh(){renderMine();if(me)render()}
+function tpv(){const k=CK($('sg').value,$('sr').value),n=teacherOf(k);$('tpv').textContent=n?`ส่งถึง: ครู${n.replace(/^ครู/,'')} (ห้อง ${k})`:`ห้อง ${k}: ยังไม่มีครูประจำชั้นในระบบ (ใบลาจะรอครูเข้ามาดู)`}
+$('sg').addEventListener('change',tpv);$('sr').addEventListener('change',tpv);
+function upd(){if($('ed').value<$('sd').value)$('ed').value=$('sd').value;$('days').textContent=calc($('sd').value,$('ed').value)+' วัน'}
+$('sd').addEventListener('change',upd);$('ed').addEventListener('change',upd);
+
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();if(!db||!uid){toast('ระบบยังไม่พร้อม ลองใหม่อีกครั้ง');return}
+  const id='LV-'+Date.now(),k=CK($('sg').value,$('sr').value);
+  const rec={id,uid,studentName:$('sn').value.trim(),classKey:k,studentNo:$('sno').value.trim(),leaveType:document.querySelector('input[name=lt]:checked').value,startDate:$('sd').value,endDate:$('ed').value,days:calc($('sd').value,$('ed').value),reason:$('rs').value.trim(),parentName:$('pn').value.trim(),parentPhone:$('pp').value.trim(),createdAt:new Date().toISOString()};
+  try{await db.doc('leaves/'+id).set(rec);$('rs').value='';toast('ส่งคำขอถึงครูประจำชั้นเรียบร้อยแล้ว')}catch(x){console.error(x);toast('ส่งไม่สำเร็จ ลองใหม่อีกครั้ง')}
+});
+function renderMine(){
+  if(me){return}
+  $('mine').innerHTML=leaves.length?leaves.map(r=>{const a=appr[r.id]||{};return `<div class="card !rounded-2xl p-3 text-sm flex justify-between gap-2"><div><b>${esc(r.leaveType)}</b> (${r.days} วัน) • ${esc(dr(r))}<div class="text-xs text-slate-500">ห้อง ${esc(r.classKey)}${a.comment?' • ครู: '+esc(a.comment):''}</div></div>${badge(r)}</div>`}).join(''):'<p class="text-sm text-slate-400">ยังไม่มีคำขอ</p>';
+}
+
+/* ---------- เข้าสู่ระบบ ---------- */
+function showCm(m){mode=m;$('cT').textContent=m==='setup'?'⚙ ตั้งค่าผู้ดูแลระบบครั้งแรก':'🔐 เข้าสู่ระบบ (ครู / ผู้ดูแล)';$('cU').value='';$('cP').value='';$('cP2').value='';$('cP2w').classList.toggle('hidden',m!=='setup');$('cE').classList.add('hidden');$('cm').classList.remove('hidden');$('cU').focus()}
+$('swBtn').addEventListener('click',()=>{if(me){auth.signOut();return}if(!auth){toast('ยังไม่ได้ตั้งค่า Firebase');return}showCm('login')});
+$('admBtn').addEventListener('click',()=>auth?showCm('setup'):toast('ยังไม่ได้ตั้งค่า Firebase'));
+$('cX').addEventListener('click',()=>$('cm').classList.add('hidden'));
+$('cf').addEventListener('submit',async e=>{
+  e.preventDefault();const err=m=>{$('cE').textContent=m;$('cE').classList.remove('hidden')};
+  const u=$('cU').value.trim().toLowerCase(),p=$('cP').value;
+  if(mode==='setup'){
+    if(!uOK(u))return err('ชื่อผู้ใช้: a-z, 0-9 ความยาว 3-20 ตัว');
+    if(p.length<8)return err('รหัสผ่านผู้ดูแลอย่างน้อย 8 ตัวอักษร');
+    if(p!==$('cP2').value)return err('รหัสผ่านยืนยันไม่ตรงกัน');
+    settingUp=true;const email=u+'.0@leave.local';
+    try{
+      const cr=await auth.createUserWithEmailAndPassword(email,p),nu=cr.user.uid,b=db.batch();
+      b.set(db.doc('users/'+nu),{username:u,name:'ผู้ดูแลระบบ',role:'admin',active:true});
+      b.set(db.doc('usernames/'+u),{email,uid:nu});b.set(db.doc('config/admin'),{uid:nu});
+      await b.commit();settingUp=false;$('cm').classList.add('hidden');toast('ตั้งค่าผู้ดูแลระบบแล้ว');onAuth(auth.currentUser);
+    }catch(x){settingUp=false;console.error(x);err('ตั้งค่าไม่สำเร็จ: '+(x.code||'ไม่ทราบสาเหตุ')+' (ตรวจว่าเปิด Email/Password ใน Authentication แล้ว)');try{await auth.signOut()}catch(_){}}
+    return;
+  }
+  if(Date.now()<lock)return err('ลองผิดหลายครั้ง กรุณารอ 30 วินาที');
+  try{
+    const m=await db.doc('usernames/'+u).get();if(!m.exists)throw 0;
+    await auth.signInWithEmailAndPassword(m.data().email,p);fails=0;$('cm').classList.add('hidden');
+  }catch(x){fails++;if(fails>=5){lock=Date.now()+30000;fails=0}err('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง')}
+});
+
+/* ---------- แดชบอร์ด ---------- */
+function visible(){return admin&&clsF?leaves.filter(r=>r.classKey===clsF):leaves}
+function render(){
+  if(!me)return;
+  $('tvT').textContent=admin?'แดชบอร์ดผู้ดูแลระบบ':`ห้อง ${me.classKey}`;
+  $('tvS').textContent=admin?'ดูใบลาทุกห้อง สถิติ และจัดการบัญชีครู':'ติ๊ก "อนุญาต" และพิมพ์ใบลาของนักเรียนในห้องคุณ';
+  const v=visible(),c={all:v.length,pending:v.filter(r=>st(r)!=='approved').length,approved:v.filter(r=>st(r)==='approved').length};
+  const T=[['req','ใบลา ('+c.all+')'],['stat','สถิติการลา %']];if(admin)T.push(['acc','บัญชีครู']);T.push(['pw','เปลี่ยนรหัสผ่าน']);
+  $('tabs').innerHTML=T.map(t=>`<button data-t="${t[0]}" class="tab ${tab===t[0]?'on':''}">${t[1]}</button>`).join('');
+  $('dash').innerHTML=tab==='stat'?statPanel(v):tab==='acc'&&admin?accPanel():tab==='pw'?pwPanel():reqPanel(v,c);
+}
+function reqPanel(v,c){
+  const l=v.filter(r=>flt==='all'||(flt==='approved')===(st(r)==='approved'));
+  const fb=[['all','ทั้งหมด'],['pending','รอ'],['approved','อนุญาตแล้ว']].map(f=>`<button data-fl="${f[0]}" class="tab ${flt===f[0]?'on':''}">${f[1]} (${c[f[0]]})</button>`).join('');
+  const cs=admin?`<select data-cls class="ip !w-auto !py-1.5">${opts(allKeys(),true).replace(`<option>${clsF}</option>`,`<option selected>${clsF}</option>`)}</select>`:'';
+  return `<div class="flex flex-wrap gap-2 items-center mb-3"><div class="flex gap-1 bg-slate-100 p-1 rounded-xl">${fb}</div>${cs}</div><div class="space-y-3">`+(l.length?l.map(r=>{
+    const a=appr[r.id]||{},ok=st(r)==='approved';
+    return `<div class="rounded-2xl border ${ok?'border-emerald-200 bg-emerald-50/40':'border-slate-200'} p-4">
+<div class="flex flex-wrap justify-between gap-2 pb-2 border-b border-slate-100"><div><b>${esc(r.studentName)}</b> <span class="text-xs bg-slate-100 px-2 py-0.5 rounded-full">${esc(r.classKey)} เลขที่ ${esc(r.studentNo)}</span> <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${esc(r.leaveType)} (${r.days} วัน)</span><p class="text-xs text-slate-500 mt-1">${esc(dr(r))}</p></div>${badge(r)}</div>
+<div class="py-2 text-sm"><b>เหตุผล:</b> ${esc(r.reason)}<p class="text-xs text-slate-500">ผู้ปกครอง: ${esc(r.parentName)} ${r.parentPhone?'โทร. '+esc(r.parentPhone):''}</p></div>
+<div class="bg-white/70 rounded-xl p-3 flex flex-col sm:flex-row gap-3 sm:items-center justify-between border border-slate-100"><div class="flex-1 space-y-2">
+<label class="flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" ${ok?'checked':''} data-a="ap" data-id="${esc(r.id)}" class="w-5 h-5 accent-emerald-600"> อนุญาตให้ลาเรียน</label>
+<input data-a="cm" data-id="${esc(r.id)}" value="${esc(a.comment||'')}" placeholder="ความเห็นของครู (ถ้ามี)" class="ip !py-1.5 !text-xs"></div>
+<button data-a="pr" data-id="${esc(r.id)}" class="btn2 shrink-0">ดู/พิมพ์ใบลา</button></div></div>`}).join(''):'<div class="text-center py-10 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500">ไม่มีรายการ</div>')+'</div>';
+}
+
+const pwPanel=()=>`<div class="max-w-sm space-y-3"><div><label class="lb">รหัสผ่านเดิม</label><input id="oP" type="password" class="ip"></div><div><label class="lb">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)</label><input id="nP" type="password" class="ip"></div><div><label class="lb">ยืนยันรหัสผ่านใหม่</label><input id="nP2" type="password" class="ip"></div><button data-a="cp" class="btn">บันทึกรหัสผ่านใหม่</button></div>`;
+const statPanel=v=>{
+  const S={};
+  v.forEach(r=>{const k=r.classKey+'|'+r.studentNo,s=S[k]||(S[k]={name:r.studentName,cls:r.classKey,no:r.studentNo,t:{},ap:0,pd:0,last:''});
+    const d=wd(r.startDate,r.endDate)||1;
+    if(st(r)==='approved'){s.ap+=d;s.t[r.leaveType]=(s.t[r.leaveType]||0)+d}else s.pd+=d;
+    if((r.createdAt||'')>=s.last){s.last=r.createdAt||'';s.name=r.studentName}});
+  const L=Object.values(S).map(s=>({...s,p:s.ap/sch*100})).sort((a,b)=>b.p-a.p);
+  const tot=L.reduce((a,s)=>a+s.ap,0),avg=L.length?tot/L.length/sch*100:0,pc=p=>p.toFixed(1)+'%',col=p=>p>=10?'bg-red-500':p>=5?'bg-amber-500':'bg-emerald-500';
+  const bar=p=>`<div class="flex items-center gap-2"><div class="h-2 w-20 bg-slate-100 rounded-full"><div class="h-2 rounded-full ${col(p)}" style="width:${Math.min(100,p)}%"></div></div><b>${pc(p)}</b></div>`;
+  const card=(t,x)=>`<div class="rounded-2xl bg-indigo-50 p-3"><div class="text-xs text-indigo-700">${t}</div><div class="text-xl font-bold text-indigo-900">${x}</div></div>`;
+  const cs=admin?`<select data-cls class="ip !w-auto !py-1.5">${opts(allKeys(),true).replace(`<option>${clsF}</option>`,`<option selected>${clsF}</option>`)}</select>`:'';
+  const sc=admin?`<div class="flex items-center gap-1 text-xs">วันเรียนทั้งปี <input id="schIn" type="number" value="${sch}" class="ip !w-20 !py-1"><button data-a="sch" class="btn2">บันทึก</button></div>`:`<div class="text-xs text-slate-500">วันเรียนทั้งปี: ${sch} วัน</div>`;
+  const G={};L.forEach(s=>{const g=G[s.cls]||(G[s.cls]={n:0,d:0});g.n++;g.d+=s.ap});
+  const cls=admin&&!clsF?`<h3 class="font-bold text-sm mt-4 mb-1">สรุปรายห้อง</h3><div class="overflow-x-auto"><table class="w-full text-sm"><tr class="text-left text-xs text-slate-500"><th class="py-1">ห้อง</th><th>นักเรียนที่ลา</th><th>วันลารวม</th><th>เฉลี่ยต่อคน</th></tr>${Object.keys(G).sort((a,b)=>a.localeCompare(b,'th',{numeric:true})).map(k=>`<tr class="border-t border-slate-100"><td class="py-1.5 font-semibold">${esc(k)}</td><td>${G[k].n}</td><td>${G[k].d}</td><td>${bar(G[k].d/G[k].n/sch*100)}</td></tr>`).join('')}</table></div>`:'';
+  return `<div class="flex flex-wrap items-center justify-between gap-2 mb-3">${cs}${sc}</div><div class="grid grid-cols-3 gap-2">${card('นักเรียนที่มีการลา',L.length+' คน')}${card('วันลาที่อนุญาตรวม',tot+' วัน')}${card('เฉลี่ยต่อคน',pc(avg))}</div><p class="text-xs text-slate-500 mt-2">คำนวณ = วันลาที่ครูอนุญาตแล้ว ÷ วันเรียนทั้งปี × 100 (นับเฉพาะวันจันทร์-ศุกร์) • แถบสี: เขียว &lt;5% เหลือง 5-10% แดง ≥10%</p>${cls}<h3 class="font-bold text-sm mt-4 mb-1">รายบุคคล</h3><div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap"><tr class="text-left text-xs text-slate-500"><th class="py-1 pr-3">ชื่อ</th><th class="pr-3">ห้อง/เลขที่</th><th class="pr-3">ป่วย</th><th class="pr-3">กิจ</th><th class="pr-3">อื่นๆ</th><th class="pr-3">รวม(วัน)</th><th class="pr-3">รอ</th><th>% การลา</th></tr>${L.map(s=>`<tr class="border-t border-slate-100"><td class="py-1.5 pr-3 font-semibold">${esc(s.name)}</td><td class="pr-3">${esc(s.cls)} / ${esc(s.no)}</td><td class="pr-3">${s.t['ลาป่วย']||0}</td><td class="pr-3">${s.t['ลากิจ']||0}</td><td class="pr-3">${s.t['อื่นๆ']||0}</td><td class="pr-3">${s.ap}</td><td class="pr-3 text-amber-700">${s.pd}</td><td>${bar(s.p)}</td></tr>`).join('')||'<tr><td colspan="8" class="py-6 text-center text-slate-400">ยังไม่มีข้อมูล</td></tr>'}</table></div>`;
+};
+
+const allKeys=()=>{const s=new Set(Object.values(classes).map(c=>c.classKey));leaves.forEach(r=>s.add(r.classKey));return [...s].sort()};
+function accPanel(){
+  const pw=lastPw?`<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-sm mb-3">บัญชี <b>${esc(lastPw.u)}</b> รหัสผ่าน: <b class="font-mono text-base">${esc(lastPw.p)}</b><br><span class="text-xs text-emerald-800">แสดงครั้งเดียว กรุณาจดและส่งให้ครู</span></div>`:'';
+  const rows=Object.values(accts).sort((a,b)=>a.classKey.localeCompare(b.classKey,'th',{numeric:true})).map(a=>`<div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-slate-100 text-sm"><div><b>${esc(a.classKey)}</b> • ${esc(a.name)}<div class="text-xs text-slate-500">ชื่อผู้ใช้: ${esc(a.username)}</div></div><div class="flex gap-1.5 items-center"><input data-np="${esc(a.username)}" placeholder="รหัสใหม่ (ว่าง=สุ่ม)" class="ip !w-32 !py-1 !text-xs"><button data-a="rs" data-u="${esc(a.username)}" class="btn2">รีเซ็ตรหัส</button><button data-a="dl" data-u="${esc(a.username)}" class="btn2 !text-red-600 !border-red-200">${armK===a.username?'กดอีกครั้งเพื่อลบ':'ลบ'}</button></div></div>`).join('');
+  return pw+`<div class="grid sm:grid-cols-6 gap-2 items-end mb-2"><div><label class="lb">ระดับชั้น</label><select id="aG" class="ip">${opts(GR)}</select></div><div><label class="lb">ห้อง</label><select id="aR" class="ip">${opts(RM)}</select></div><div><label class="lb">ชื่อครู</label><input id="aN" class="ip" placeholder="เช่น สมหญิง ใจดี"></div><div><label class="lb">ชื่อผู้ใช้ (a-z, 0-9)</label><input id="aU" class="ip" placeholder="somying"></div><div><label class="lb">รหัสผ่าน (ว่าง = สุ่ม)</label><input id="aP" class="ip" placeholder="อย่างน้อย 6 ตัว"></div><button data-a="mk" class="btn">สร้างบัญชี</button></div><p class="text-xs text-slate-500 mb-2">ผู้ดูแลตั้งรหัสให้ครูได้ ครูเปลี่ยนรหัสเองต่อได้ในแท็บ "เปลี่ยนรหัสผ่าน"</p>`+(rows||'<p class="text-sm text-slate-400">ยังไม่มีบัญชีครู</p>');
+}
+async function mkTeacher(u,name,classKey,pw){
+  const email=u+'.'+Date.now().toString(36)+'@leave.local';
+  const cr=await secAuth.createUserWithEmailAndPassword(email,pw),nu=cr.user.uid;await secAuth.signOut();
+  const old=await db.doc('usernames/'+u).get(),b=db.batch();
+  if(old.exists&&old.data().uid)b.update(db.doc('users/'+old.data().uid),{active:false});
+  b.set(db.doc('users/'+nu),{username:u,name,classKey,role:'teacher',active:true});
+  b.set(db.doc('usernames/'+u),{email,uid:nu});
+  b.set(db.doc('classes/'+cid(classKey)),{name,classKey,username:u});
+  await b.commit();
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;render()}});
+$('dash').addEventListener('change',e=>{
+  if(e.target.matches('[data-cls]')){clsF=e.target.value;render();return}
+  const a=e.target.dataset.a,id=e.target.dataset.id;if(!a||!id)return;
+  const r=leaves.find(x=>x.id===id);if(!r)return;
+  const p=a==='ap'?{status:e.target.checked?'approved':'pending',approvedAt:e.target.checked?new Date().toISOString():null}:{comment:e.target.value};
+  if(a==='ap'||a==='cm')db.doc('approvals/'+id).set({...p,uid:r.uid,classKey:r.classKey,by:me.username},{merge:true}).then(()=>toast(a==='ap'?(e.target.checked?'อนุญาตแล้ว':'เปลี่ยนเป็นรอดำเนินการ'):'บันทึกความเห็นแล้ว')).catch(()=>toast('บันทึกไม่สำเร็จ'));
+});
+$('dash').addEventListener('click',async e=>{
+  const f=e.target.closest('[data-fl]');if(f){flt=f.dataset.fl;render();return}
+  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='pr')openPm(b.dataset.id);
+  if(a==='sch'){const n=+$('schIn').value;if(!(n>0&&n<=400))return toast('กรอกจำนวนวัน 1-400');try{await db.doc('settings/school').set({days:n});toast('บันทึกจำนวนวันเรียนแล้ว')}catch(x){toast('บันทึกไม่สำเร็จ')}}
+  if(a==='cp'){
+    const n=$('nP').value;if(n.length<6)return toast('รหัสผ่านใหม่อย่างน้อย 6 ตัว');if(n!==$('nP2').value)return toast('รหัสผ่านยืนยันไม่ตรงกัน');
+    try{const u=auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,$('oP').value));await u.updatePassword(n);tab='req';render();toast('เปลี่ยนรหัสผ่านแล้ว')}catch(x){toast('รหัสผ่านเดิมไม่ถูกต้อง หรือเปลี่ยนไม่สำเร็จ')}
+  }
+  if(a==='mk'){
+    const u=$('aU').value.trim().toLowerCase(),n=$('aN').value.trim(),cp=$('aP').value.trim();
+    if(!uOK(u))return toast('ชื่อผู้ใช้: a-z, 0-9 ความยาว 3-20 ตัว');if(!n)return toast('กรุณากรอกชื่อครู');
+    if(accts[u])return toast('ชื่อผู้ใช้นี้มีอยู่แล้ว');if(cp&&cp.length<6)return toast('รหัสผ่านอย่างน้อย 6 ตัว');
+    const p=cp||genPw();try{await mkTeacher(u,n,CK($('aG').value,$('aR').value),p);lastPw={u,p};toast('สร้างบัญชีแล้ว')}catch(x){console.error(x);toast('สร้างไม่สำเร็จ: '+(x.code||''))}
+  }
+  if(a==='rs'){
+    const u=b.dataset.u,t=accts[u],ci=document.querySelector('[data-np="'+u+'"]').value.trim();if(ci&&ci.length<6)return toast('รหัสผ่านอย่างน้อย 6 ตัว');
+    const p=ci||genPw();try{await mkTeacher(u,t.name,t.classKey,p);lastPw={u,p};render()}catch(x){toast('รีเซ็ตไม่สำเร็จ: '+(x.code||''))}
+  }
+  if(a==='dl'){
+    const u=b.dataset.u;if(armK!==u){armK=u;render();setTimeout(()=>{if(armK===u){armK=null;render()}},4000);return}armK=null;
+    try{const t=accts[u],bt=db.batch();bt.update(db.doc('users/'+t.uid),{active:false});bt.delete(db.doc('usernames/'+u));if((classes[cid(t.classKey)]||{}).username===u)bt.delete(db.doc('classes/'+cid(t.classKey)));await bt.commit();toast('ลบบัญชีแล้ว')}catch(x){toast('ลบไม่สำเร็จ')}
+  }
+});
+function openPm(id){
+  const r=leaves.find(x=>x.id===id);if(!r)return;const a=appr[id]||{},ok=a.status==='approved',ck=v=>v?'☑':'☐',D=s=>`<span class="dl">${esc(s)}</span>`,tn=teacherOf(r.classKey)||'';
+  $('a4').innerHTML=`<div class="text-center mb-5"><h2 class="text-2xl font-bold">ใบแจ้งขอลาเรียน</h2><p class="text-sm text-slate-600">เลขที่อ้างอิง: ${esc(r.id)}</p></div>
+<div class="text-right mb-4">วันที่ ${D(thDate((r.createdAt||'').split('T')[0]))}</div>
+<p><b>เรื่อง</b> ขออนุญาต${esc(r.leaveType)}</p><p class="mb-4"><b>เรียน</b> ครูประจำชั้น ${esc(r.classKey)} (${D(tn)})</p>
+<p class="indent-12 text-justify">ข้าพเจ้า ${D(r.studentName)} นักเรียนชั้น ${D(r.classKey)} เลขที่ ${D(r.studentNo)} ขออนุญาตหยุดเรียนเนื่องจาก ${ck(r.leaveType==='ลาป่วย')} ลาป่วย ${ck(r.leaveType==='ลากิจ')} ลากิจ ${ck(r.leaveType==='อื่นๆ')} อื่นๆ</p>
+<p>เหตุผล: ${D(r.reason)}</p><p>ตั้งแต่วันที่ ${D(thDate(r.startDate))} ถึงวันที่ ${D(thDate(r.endDate))} รวม ${D(r.days)} วัน เมื่อครบกำหนดข้าพเจ้าจะมาเรียนตามปกติ</p>
+<div class="grid grid-cols-2 gap-6 mt-8 mb-8 text-center"><div>ลงชื่อ ${D(r.studentName)}<br><span class="text-sm">นักเรียนผู้ขอลา</span></div><div>ลงชื่อ ${D(r.parentName)}<br><span class="text-sm">ผู้ปกครอง ${r.parentPhone?'โทร. '+esc(r.parentPhone):''}</span></div></div>
+<div class="border-2 border-slate-800 rounded-lg p-5"><h3 class="font-bold underline mb-2">ส่วนการพิจารณาของครูประจำชั้น</h3><p class="font-semibold">${ck(ok)} อนุญาตให้ลาเรียน &nbsp;&nbsp; ${ck(!ok)} รอดำเนินการ / ไม่อนุญาต</p>
+<p class="mb-4">ความเห็น: ${D(a.comment||'..........................')}</p><p class="text-right">ลงชื่อ ${D(ok?tn:'')} ครูประจำชั้น<br>วันที่ ${D(ok&&a.approvedAt?thDate(a.approvedAt.split('T')[0]):'....../....../......')}</p></div>`;
+  $('pm').classList.remove('hidden');
+}
+
+$('closePm').addEventListener('click',()=>$('pm').classList.add('hidden'));
+boot();
+</script>
+</body>
+</html>
